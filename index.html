@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Flow - Safer School Commute</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fa;color:#1a1a1a;line-height:1.4}
+header{background:#1d4e89;color:#fff;padding:16px 20px}header h1{margin:0;font-size:1.4rem}header p{margin:4px 0 0;font-size:.9rem;opacity:.9}
+main{max-width:880px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.note{font-size:.85rem;background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;border-radius:4px}
+button{background:#1d4e89;color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:.95rem}
+label{display:block;margin:10px 0 4px;font-size:.9rem}select,input{width:100%;padding:7px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{border-bottom:1px solid #eee;padding:6px;text-align:left}
+.best{font-weight:bold;color:#1b7a3e}
+</style>
+</head>
+<body>
+<header>
+<h1>Safer School Commute</h1>
+<p>Project Flow - compare sample walking or cycling routes to school</p>
+</header>
+<main>
+<div class="card note"><strong>Sample data.</strong> The homes, schools and route scores below are made up to show how the planner works. Check real routes with your school and parents.</div>
+
+<div class="card">
+<label>Starting area</label>
+<select id="from"></select>
+<label>School</label>
+<select id="to"></select>
+<label>Walking speed (km per hour): <b id="spd-v">4</b></label>
+<input type="range" id="spd" min="2" max="6" value="4">
+</div>
+
+<div class="card">
+<h3>Route options</h3>
+<table><thead><tr><th>Route</th><th>Length (km)</th><th>Minutes</th><th>Busy crossings</th><th>Footpath</th><th>Safety score (out of 10)</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="best"></p>
+</div>
+
+<div class="card">
+<h3>Safety checklist for the walk</h3>
+<ul>
+<li>Use the route with the footpath and the signalled crossing.</li>
+<li>Walk with a friend or group when possible.</li>
+<li>Cross only at a signal or zebra crossing, and look both ways.</li>
+<li>Keep away from open drains and waterlogged spots, especially in the monsoon.</li>
+<li>Tell an adult if the route is blocked or a signal is not working.</li>
+</ul>
+</div>
+</main>
+<script>
+const areas = ['Sample Area A','Sample Area B','Sample Area C'];
+const schools = ['Sample School 1','Sample School 2'];
+// Sample routes per start-school pair: length km, busy crossings, footpath (yes/no), hazards count
+const routes = {
+  'Sample Area A|Sample School 1': [
+    {name:'Main road', km:2.1, busy:4, foot:true, hazards:2},
+    {name:'Back lanes', km:1.6, busy:1, foot:false, hazards:3},
+    {name:'Park edge', km:2.6, busy:1, foot:true, hazards:0}],
+  'Sample Area A|Sample School 2': [
+    {name:'Main road', km:3.0, busy:5, foot:true, hazards:2},
+    {name:'Market street', km:2.4, busy:6, foot:false, hazards:4}],
+  'Sample Area B|Sample School 1': [
+    {name:'Ring road', km:1.2, busy:3, foot:true, hazards:1},
+    {name:'Colony lane', km:1.9, busy:0, foot:false, hazards:2}],
+  'Sample Area B|Sample School 2': [
+    {name:'Bridge road', km:2.8, busy:2, foot:true, hazards:1},
+    {name:'Canal path', km:3.4, busy:0, foot:false, hazards:0}],
+  'Sample Area C|Sample School 1': [
+    {name:'Bus stand road', km:1.4, busy:4, foot:true, hazards:3},
+    {name:'Quiet street', km:1.8, busy:0, foot:true, hazards:1}],
+  'Sample Area C|Sample School 2': [
+    {name:'Only route', km:2.2, busy:2, foot:true, hazards:1}]
+};
+
+function fill(sel, list){ sel.innerHTML = list.map(x => `<option>${x}</option>`).join(''); }
+fill(document.getElementById('from'), areas);
+fill(document.getElementById('to'), schools);
+
+// Score: start at 10, lose points for busy crossings, hazards and no footpath.
+function score(r){
+  let s = 10 - r.busy * 0.8 - r.hazards * 0.7 - (r.foot ? 0 : 2) - Math.max(0, r.km - 2) * 0.5;
+  return Math.max(0, Math.min(10, s));
+}
+
+function render(){
+  const key = document.getElementById('from').value + '|' + document.getElementById('to').value;
+  const speed = Number(document.getElementById('spd').value);
+  document.getElementById('spd-v').textContent = speed;
+  const list = (routes[key] || []).map(r => ({...r, score: score(r)}));
+  const bestScore = Math.max(...list.map(r => r.score));
+  document.getElementById('rows').innerHTML = list.map(r => `
+    <tr class="${r.score === bestScore ? 'best' : ''}">
+      <td>${r.name}</td><td>${r.km.toFixed(1)}</td><td>${Math.round(r.km / speed * 60)}</td>
+      <td>${r.busy}</td><td>${r.foot ? 'Yes' : 'No'}</td><td>${r.score.toFixed(1)}</td></tr>`).join('');
+  const best = list.find(r => r.score === bestScore);
+  document.getElementById('best').textContent = best
+    ? `Safest sample option: ${best.name}. This is a sample score, not an official safety rating.`
+    : 'No sample routes for this pair yet.';
+}
+['from','to','spd'].forEach(id => document.getElementById(id).addEventListener('input', render));
+render();
+</script>
+</body>
+</html>
